@@ -1,215 +1,267 @@
-# Yelp Hybrid Recommendation System
+# Yelp Hybrid Recommendation System (ALS + Random Forest Hybrid)
 
-A scalable hybrid recommendation system using collaborative filtering (ALS) and content-based features (Random Forest) built with Apache Spark MLlib.
+CSC 555 Mining Big Data  
+**Author:** Jonesh Shrestha (2222011)  
+**Instructor:** Ahmed Abid  
+**Date:** 28 November 2025
 
-## 🎯 Project Overview
+## Overview
 
-This project analyzes the **Yelp Open Dataset** (6.9M reviews, 84K users, 46K businesses) to build a recommendation system that predicts user ratings for businesses using:
-- **Collaborative Filtering**: ALS (Alternating Least Squares)
-- **Content Features**: TF-IDF text features, business categories
-- **Hybrid Approach**: Random Forest combining ALS predictions with side features
+Online review platforms like Yelp generate large-scale user-business interaction data that enables personalized recommendations. This project builds a **hybrid recommendation system** that predicts Yelp star ratings by combining:
 
-## 📊 Dataset
+- **Collaborative filtering (ALS)** on user-item interactions
+- **Content/context features** (review text embeddings, business categories, user statistics, sentiment) via a **RandomForest** hybrid model
 
-- **Reviews**: 6,990,280 reviews (100K sample for local testing)
-- **Users**: 2,189,457 users (84K in sample)
-- **Businesses**: 160,225 businesses (46K in sample)
-- **Size**: ~5GB review.json + 3.1GB user.json + 113MB business.json
+## Objectives
 
-## 🛠️ Local Setup (Completed ✓)
+1. Process and analyze a large Yelp review dataset to understand user behavior and business attributes
+2. Build a baseline **ALS** collaborative filtering model
+3. Improve it using a **hybrid RandomForest** model that augments ALS predictions with side features
+4. Evaluate performance, targeting **RMSE < 1.0** (not achieved, but hybrid improves over ALS)
 
-### Prerequisites
-- Python 3.11+
-- Java 17 (installed via Homebrew)
-- Conda environment
+---
 
-### Installation Steps
+## Dataset
 
-1. **Activate conda environment**:
-   ```bash
-   conda activate test-env
-   ```
+Source: **Yelp Open Dataset** (yelp.com/dataset)
 
-2. **Java 17 is already installed**:
-   ```bash
-   java -version  # Should show openjdk version "17.x.x"
-   ```
+Scale (sample used in this project):
 
-3. **PySpark and dependencies are installed**:
-   - PySpark 4.0.1
-   - pandas, matplotlib, seaborn
+- **1,000,000 reviews**
+- **558,000 users**
+- **127,000 businesses**
 
-### Quick Start
+Key fields include `review_id`, `user_id`, `business_id`, `stars`, `text`, `date`, and business categories.
 
-```bash
-# Set Java environment
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17
+Supporting artifacts mentioned in the project:
 
-# Run all verification and sampling in one command
-./scripts/quick_start.sh 100000
+- Reviews CSV snippet (`bf7ee251-0555-4dc7-aedd-a1f035b689f0.csv`)
+- Category vocabulary (`category_vocabulary.json`)
+- EDA visualizations (rating distributions, word clouds, etc.)
 
-# Or run steps individually:
+---
 
-# 1. Verify PySpark installation
-conda run -n test-env python scripts/verify_pyspark.py
+## Architecture
 
-# 2. Create sample data (100K reviews)
-conda run -n test-env python scripts/create_sample_data.py --sample-size 100000
+Implemented dataflow:
 
-# 3. Validate sample data
-conda run -n test-env python scripts/test_sample_data.py
-```
+S3 (raw) → Spark (EDA + preprocessing) → Parquet in S3 (processed) → Athena external table → Spark MLlib (ALS + RF hybrid) → S3 outputs (metrics/plots)
 
-## 📁 Project Structure
+**Architecture Diagram 1: Implemented Dataflow**
+![Architecture diagram (implemented)](images/yelp-architecture.webp)
 
-```
-yelp-hybrid-recommendation-system/
-├── Yelp JSON/
-│   └── yelp_dataset/
-│       ├── yelp_academic_dataset_review.json      (5.0GB)
-│       ├── yelp_academic_dataset_user.json        (3.1GB)
-│       └── yelp_academic_dataset_business.json    (113MB)
-│
-├── data/
-│   └── sample/
-│       ├── review_sample_100000.json              (100K reviews)
-│       ├── user_sample_100000.json                (84K users)
-│       └── business_sample_100000.json            (46K businesses)
-│
-├── scripts/
-│   ├── verify_pyspark.py           # Verify PySpark installation
-│   ├── create_sample_data.py       # Sample dataset with referential integrity
-│   ├── test_sample_data.py         # Validate sample data
-│   ├── setup_env.sh                # Environment setup script
-│   └── quick_start.sh              # One-command setup and validation
-│
-├── notebooks/                      # (To be created)
-│   ├── 01_eda.ipynb               # Exploratory data analysis
-│   ├── 02_preprocessing.ipynb     # Data transformation
-│   └── 03_modeling.ipynb          # ML model development
-│
-└── README.md                       # This file
-```
+**Architecture Diagram 2: Full Pipeline Sketch**
+![Architecture diagram (full pipeline sketch)](images/yelp-architecture-full.webp)
 
-## 📈 Sample Data Statistics
+---
 
-**Review Statistics:**
-- Total reviews: 100,000 (1.43% of full dataset)
-- Average rating: 3.76
-- Rating range: 1.0 - 5.0
+## Exploratory Data Analysis (EDA)
 
-**User Statistics:**
-- Unique users: 84,146
-- Avg reviews per user: 74.0
-- Avg user rating: 3.73
+EDA was performed in `01_eda_sagemaker.ipynb`.
 
-**Business Statistics:**
-- Unique businesses: 46,165
-- Avg reviews per business: 105.7
-- Avg business rating: 3.65
+### Key observations
 
-**Data Quality:**
-- ✓ All datasets load successfully in PySpark
-- ✓ No null values in key columns
-- ✓ Successful joins: 99,999 records
-- ✓ Referential integrity maintained
+- **Long-tailed activity:** user review counts range from 1 up to 17,473 reviews; businesses show a similar skew.
+- **Strong positive rating bias:** about 46% of reviews are 5-star in the 1M sample.
+- **Text length trend:** lower-star reviews tend to be longer and more detailed; higher-star reviews are shorter.
+- **Correlations:** stars align most with user and business average ratings (around 0.58 and 0.49), while vote counts (useful/funny/cool) have weak correlation (around 0.07 to 0.03).
 
-## 🚀 Next Steps
+### EDA figures
 
-### Local Development (Current Phase)
-1. Create exploratory data analysis notebook
-2. Implement data preprocessing pipeline
-3. Build and test hybrid ML model locally
-4. Generate visualizations (heatmaps, correlation matrices)
-5. Document findings
+**Rating distribution (1M sample)**
+![Distribution of review ratings](images/yelp-01-rating-distribution.webp)
 
-### AWS Deployment (Future Phase)
-1. Upload data to S3
-2. Create Athena tables
-3. Spin up EMR cluster
-4. Run full pipeline on complete dataset
-5. Generate final report
+**Reviews over time (2005–2022)**
+![Reviews over time](images/yelp-03-reviews-over-time.webp)
 
-## 💡 Key Features
+**Average review length by rating**
+![Average review length by rating](images/yelp-05-text-length-by-rating.webp)
 
-### Data Sampling
-- **Stratified sampling**: Random 1.43% sample of reviews
-- **Linked sampling**: Automatically extracts matching users and businesses
-- **Referential integrity**: All IDs in reviews exist in user/business tables
-- **Reproducible**: Fixed random seed (42) for consistent results
+**Correlation matrix heatmap**
+![Correlation matrix heatmap](images/yelp-02-correlation-heatmap.webp)
 
-### PySpark Configuration
-- **Local mode**: `local[*]` uses all CPU cores
-- **Memory**: 4GB driver memory configured
-- **Compatibility**: Java 17 + PySpark 4.0.1
+---
 
-## 📝 Important Notes
+## Data Preprocessing and Feature Engineering
 
-### Java Version
-PySpark 4.0.1 requires Java 8, 11, or 17. The system had Java 23 which is incompatible. **Solution**: Installed Java 17 via Homebrew and set `JAVA_HOME=/opt/homebrew/opt/openjdk@17`.
+Preprocessing and transformation were done in `02_preprocessing_sagemaker.ipynb`. Data was loaded into Spark from S3.
 
-### Running PySpark Commands
-Always set `JAVA_HOME` before running PySpark:
-```bash
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17
-conda run -n test-env python your_script.py
-```
+### Filtering and densification
 
-Or use the convenience script:
-```bash
-./scripts/setup_env.sh conda run -n test-env python your_script.py
-```
+1. Filter to active entities:
+   - Users with **more than 3 reviews**
+   - Businesses with **more than 5 reviews**
+2. Apply a **2-core filter** so each remaining user and business appears in at least **two reviews**
+3. Remove extreme outliers in review votes and text length using a **3-sigma rule**
 
-## 🎓 Project Requirements Checklist
+Final ML-ready sample after preprocessing:
 
-- [x] **Distributed Computing**: Apache Spark/PySpark
-- [x] **Athena**: Table creation query ready (for AWS deployment)
-- [x] **Machine Learning**: MLlib ALS + RandomForestRegressor
-- [x] **Data Size**: >8M rows, ~10GB (full dataset)
-- [x] **Sample Data**: 100K sample for local testing
-- [ ] **Data Processing**: Preprocessing pipeline (in progress)
-- [ ] **Architecture Diagrams**: 2 diagrams (to be created)
-- [ ] **Visualizations**: Heatmaps, correlations (to be created)
-- [ ] **Report**: 4-page project report (to be created)
+- **511,820 reviews** (about 51% of the original 1M)
 
-## 🔧 Troubleshooting
+### Engineered features
 
-### "Unable to load native-hadoop library" Warning
-This warning is harmless. PySpark falls back to pure Java implementations. Can be ignored for local development.
+- **Review text TF-IDF**: 500 hashed dimensions
+- **Business categories**: multi-hot encoding of top 50 categories
+- **Temporal fields**: year, month, hour, day_of_week
+- **User-level stats**: user_avg_stars, user_total_reviews
+- **Text length**
+- **Sentiment**: simple lexicon-based sentiment score
 
-### Java Version Errors
-If you see Java-related errors, verify:
-```bash
-echo $JAVA_HOME  # Should show /opt/homebrew/opt/openjdk@17
-java -version    # Should show version 17.x.x
-```
+The **hybrid model** uses this subset:  
+**ALS prediction + TF-IDF + categories + user_avg_stars + sentiment**
 
-### Memory Issues
-If Spark runs out of memory, reduce sample size:
-```bash
-python scripts/create_sample_data.py --sample-size 50000
-```
+### Train/test split and storage
 
-## 📚 Resources
+- 80/20 split using Spark `randomSplit` with fixed seed
+- **Train:** 409,396 reviews
+- **Test:** 102,424 reviews
+- Average ratings are nearly identical (3.86 vs 3.85)
 
-- [Yelp Dataset Documentation](https://www.yelp.com/dataset/documentation/main)
-- [PySpark MLlib Documentation](https://spark.apache.org/docs/latest/ml-guide.html)
-- [ALS Documentation](https://spark.apache.org/docs/latest/ml-collaborative-filtering.html)
+Data was saved as Parquet in S3:
 
-## 📊 Sample Data Preview
+- `s3://jonesh-test/yelp-data/processed/train/`
 
-```
-+----------------------+-----------------------------+--------------+------------+
-|           business_id|                business_name|          city|review_stars|
-+----------------------+-----------------------------+--------------+------------+
-|3OGzmGqWwsyGLkhnxrA9Pw|        Gourmet Pizza Company|         Tampa|         4.0|
-|1JtpcHELRrSDoWS80WtzuQ|Chef's Market Cafe & Takeaway|Goodlettsville|         4.0|
-|7yPzOek7Af2dKWGYKpcHWA|                Khmer Kitchen|  Philadelphia|         5.0|
-+----------------------+-----------------------------+--------------+------------+
+Athena external table (as used in the report):
+
+```sql
+CREATE EXTERNAL TABLE IF NOT EXISTS yelp_reviews_processed (
+  review_id STRING,
+  user_id STRING,
+  business_id STRING,
+  stars DOUBLE,
+  useful BIGINT,
+  funny BIGINT,
+  cool BIGINT,
+  text_length INT,
+  year INT,
+  month INT,
+  hour INT,
+  day_of_week INT,
+  user_avg_stars DOUBLE,
+  user_total_reviews BIGINT,
+  sentiment FLOAT
+)
+STORED AS PARQUET
+LOCATION 's3://jonesh-test/yelp-data/processed/train/'
+TBLPROPERTIES ('parquet.compression'='SNAPPY');
 ```
 
 ---
 
-**Status**: ✅ Local environment setup complete. Ready for data analysis and ML modeling.
+## Modeling
 
-**Date**: November 25, 2025
+Modeling was done in `03_modeling_sagemaker.ipynb` by reading the processed Parquet data from S3 into Spark.
+
+### 1) Baseline: ALS collaborative filtering
+
+- Model: ALS regressor on `(user_id, business_id) → stars`
+- Hyperparameter tuning: small 2-fold CV grid
+- Best configuration:
+
+  - `rank = 10`
+  - `regParam = 0.5`
+  - default `maxIter = 10`
+
+### 2) Hybrid: RandomForestRegressor stacked on ALS + side features
+
+- Model: RandomForestRegressor predicting `stars`
+- Input features (stacked):
+
+  - ALS prediction
+  - text TF-IDF embeddings
+  - category vectors
+  - user_avg_stars
+  - sentiment
+
+- Feature assembly: Spark `VectorAssembler`
+- RF hyperparameter selection: manual search on a 30% training sample to keep training tractable
+- Final configuration:
+
+  - `numTrees = 80`
+  - `maxDepth = 10`
+
+---
+
+## Evaluation and Results
+
+All models were trained on the 80% split and evaluated on the 20% test split.
+
+### Baseline ALS (tuned and clipped)
+
+- Train RMSE ≈ 0.74
+- Test RMSE ≈ 1.55
+- Test MAE ≈ 1.25
+- R² ≈ -0.44
+
+### Hybrid Random Forest (80 trees, depth 10)
+
+- Test RMSE ≈ 1.43
+- Test MAE ≈ 1.05
+- R² ≈ -0.22
+- Improvement over ALS:
+
+  - about **8%** RMSE improvement
+  - about **16%** MAE improvement
+
+**Model comparison plot**
+![RMSE/MAE/R2 comparison](images/yelp-01-model-comparison.webp)
+
+---
+
+## Feature Importance and Error Analysis
+
+### Grouped feature importance (hybrid model)
+
+- ALS_prediction dominates (~0.77)
+- user_avg_stars (~0.12)
+- sentiment (~0.06)
+- TF-IDF (~0.05)
+- categories (~0.00, nearly negligible)
+
+![Feature importance (grouped)](images/yelp-02-feature-importance.webp)
+
+### Predicted vs actual and residuals
+
+Residuals still show some skew, but the hybrid reduces part of the ALS bias, especially on very positive ratings.
+
+![Predicted vs actual and residuals](images/yelp-03-residuals-analysis.webp)
+
+---
+
+## Challenges and How They Were Addressed
+
+- **Sparsity from long-tailed usage** hurt ALS
+
+  - Addressed by filtering to active users/businesses and applying a 2-core filter
+
+- **High-dimensional text and categories** created memory pressure
+
+  - Addressed by hashing TF-IDF into 500 dimensions and keeping only top 50 categories
+
+- **Controlling RF complexity and training cost** on EMR
+
+  - Used an 80/20 split with fixed seed and limited RF capacity (depth 10, 80 trees) chosen from a manual search on a 30% sample
+
+- **Scale and iteration speed**
+
+  - Spark parallelism made 1M+ rows manageable, and Athena enabled fast ad-hoc queries over Parquet in S3
+
+---
+
+## Conclusion and Future Work
+
+This project built a hybrid recommender that **outperforms a pure ALS baseline** with **Test RMSE ≈ 1.43**, though the **RMSE < 1.0** target was not met.
+
+Future work directions mentioned:
+
+- richer text modeling (e.g., BERT)
+- addressing negative R² through better features or reweighting
+- moving toward real-time deployment patterns (EMR-backed) with Kafka-style streaming
+
+---
+
+## Notebooks
+
+- `01_eda_sagemaker.ipynb`
+- `02_preprocessing_sagemaker.ipynb`
+- `03_modeling_sagemaker.ipynb`

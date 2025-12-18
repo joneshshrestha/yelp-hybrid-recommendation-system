@@ -23,9 +23,19 @@ Online review platforms like Yelp generate large-scale user-business interaction
 
 ## Dataset
 
-Source: **Yelp Open Dataset** (yelp.com/dataset)
+Source: **Yelp Open Dataset** ([yelp.com/dataset](https://www.yelp.com/dataset))
 
-Scale (sample used in this project):
+### Getting the Data
+
+Due to GitHub file size limitations, the raw dataset files are not included in this repository. To reproduce this project:
+
+1. Download the Yelp Open Dataset from [https://www.yelp.com/dataset](https://www.yelp.com/dataset)
+2. Extract the following files to `yelp-data/sample/`:
+   - `yelp_academic_dataset_business.json`
+   - `yelp_academic_dataset_review.json`
+   - `yelp_academic_dataset_user.json`
+
+### Scale (sample used in this project)
 
 - **1,000,000 reviews**
 - **558,000 users**
@@ -33,11 +43,11 @@ Scale (sample used in this project):
 
 Key fields include `review_id`, `user_id`, `business_id`, `stars`, `text`, `date`, and business categories.
 
-Supporting artifacts mentioned in the project:
+Supporting artifacts included in the project:
 
-- Reviews CSV snippet (`bf7ee251-0555-4dc7-aedd-a1f035b689f0.csv`)
-- Category vocabulary (`category_vocabulary.json`)
+- Category vocabulary (`yelp-data/processed/category_vocabulary.json`)
 - EDA visualizations (rating distributions, word clouds, etc.)
+- Model evaluation plots
 
 ---
 

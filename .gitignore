@@ -206,4 +206,8 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
-.yelp-data/sample/
+# Large dataset files
+yelp-data/sample/*.zip
+yelp-data/sample/*.json
+*.csv
+bf7ee251-0555-4dc7-aedd-a1f035b689f0.csv

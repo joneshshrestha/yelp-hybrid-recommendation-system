@@ -1,10 +1,5 @@
 # Yelp Hybrid Recommendation System (ALS + Random Forest Hybrid)
 
-CSC 555 Mining Big Data  
-**Author:** Jonesh Shrestha (2222011)  
-**Instructor:** Ahmed Abid  
-**Date:** 28 November 2025
-
 ## Overview
 
 Online review platforms like Yelp generate large-scale user-business interaction data that enables personalized recommendations. This project builds a **hybrid recommendation system** that predicts Yelp star ratings by combining:
